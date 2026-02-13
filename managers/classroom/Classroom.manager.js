@@ -58,4 +58,27 @@ module.exports = class ClassroomManager {
       return { error: 'Failed to update classroom' };
     }
   }
+
+  async enroll(id, count = 1) {
+    try {
+      const classroom = await classroomRepo.getById(id);
+      if (!classroom) return { error: 'Classroom not found' };
+      if (!classroom.canEnroll(count)) return { error: 'Classroom capacity exceeded' };
+      await classroom.incrementEnrollment(count);
+      return { classroom };
+    } catch (err) {
+      return { error: 'Failed to enroll' };
+    }
+  }
+
+  async unenroll(id, count = 1) {
+    try {
+      const classroom = await classroomRepo.getById(id);
+      if (!classroom) return { error: 'Classroom not found' };
+      await classroom.decrementEnrollment(count);
+      return { classroom };
+    } catch (err) {
+      return { error: 'Failed to unenroll' };
+    }
+  }
 }

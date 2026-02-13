@@ -1,5 +1,6 @@
 const studentRepo = require('../../repositories/student.repository.js');
 const errorUtils = require('../../utils/error.utils.js');
+const classroomRepo = require('../../repositories/classroom.repository.js');
 
 module.exports = class StudentManager {
   async list(filters = {}, options = {}) {
@@ -72,6 +73,46 @@ module.exports = class StudentManager {
       return { student };
     } catch (err) {
       return { error: 'Failed to fetch student' };
+    }
+  }
+
+  async transfer(id, newClassroomId) {
+    try {
+      const student = await studentRepo.getById(id);
+      if (!student) return { error: 'Student not found' };
+      if (!newClassroomId) return { error: 'newClassroomId is required' };
+      const newClassroom = await classroomRepo.getById(newClassroomId);
+      if (!newClassroom) return { error: 'Classroom not found' };
+      if (newClassroom.schoolId.toString() !== student.schoolId.toString()) {
+        return { error: 'Classroom must belong to the same school' };
+      }
+      if (!newClassroom.canEnroll(1)) {
+        return { error: 'Classroom capacity exceeded' };
+      }
+      if (student.classroomId) {
+        const oldClassroom = await classroomRepo.getById(student.classroomId);
+        if (oldClassroom) await oldClassroom.decrementEnrollment(1);
+      }
+      await newClassroom.incrementEnrollment(1);
+      await student.transferToClassroom(newClassroomId);
+      return { student };
+    } catch (err) {
+      return { error: 'Failed to transfer student' };
+    }
+  }
+
+  async withdraw(id) {
+    try {
+      const student = await studentRepo.getById(id);
+      if (!student) return { error: 'Student not found' };
+      if (student.classroomId) {
+        const classroom = await classroomRepo.getById(student.classroomId);
+        if (classroom) await classroom.decrementEnrollment(1);
+      }
+      await student.withdraw();
+      return { student };
+    } catch (err) {
+      return { error: 'Failed to withdraw student' };
     }
   }
 }
