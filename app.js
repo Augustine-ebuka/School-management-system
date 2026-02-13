@@ -48,7 +48,7 @@ app.use('/api/students', require('./loaders/studentRoutes.js'));
 app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Welcome to School Management System API',
+    message: 'Welcome to School Management System API by Obetta Augustine',
     version: '1.0.0',
     documentation: '/api/docs',
   });
